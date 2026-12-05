@@ -280,7 +280,7 @@ def get_account_by_id(account_id: int) -> SSOAccount:
             raise SSOAccountNotFoundError(f"Account '{account_id}' not found")
 
 
-def _max_character_level(account: "SSOAccount") -> int:
+def _max_character_level(account: "SSOAccount") -> int | float:
     """Return the highest level among an account's characters (0 if unset)."""
     return max((c.level or 0 for c in account.characters), default=0)
 
@@ -593,17 +593,28 @@ def merge_keys_and_items_message(msg: dict) -> dict:
 
 
 _INT_ITEM_ATTRS = frozenset({"item_lizard", "item_pearl", "item_peridot", "item_mb3", "item_mb4", "item_mb5"})
+ITEM_COUNT_MAX = 100_000
 
 
 def merged_wires_to_character_kwargs(merged: dict) -> dict:
-    """Map merged wire dict to keyword names accepted by :func:`update_account_character`."""
+    """Map merged wire dict to keyword names accepted by :func:`update_account_character`.
+
+    ``None`` passes through (leave unchanged). Values of the wrong type, and
+    counts outside ``0..ITEM_COUNT_MAX``, are dropped.
+    """
     kw = {}
     for wire, attr in WIRE_KEY_TO_ATTR.items():
-        if wire in merged:
-            val = merged[wire]
-            if attr in _INT_ITEM_ATTRS and isinstance(val, bool):
+        if wire not in merged:
+            continue
+        val = merged[wire]
+        if attr in _INT_ITEM_ATTRS:
+            if isinstance(val, bool):
                 val = 1 if val else 0
-            kw[attr] = val
+            elif val is not None and not (isinstance(val, int) and 0 <= val <= ITEM_COUNT_MAX):
+                continue
+        elif val is not None and not isinstance(val, bool):
+            continue
+        kw[attr] = val
     return kw
 
 
@@ -1925,7 +1936,7 @@ class SSOAccountCharacter(base.Base):
 
     bind_location = sqlalchemy.Column(sqlalchemy.String(64), nullable=True)
     park_location = sqlalchemy.Column(sqlalchemy.String(64), nullable=True)
-    level = sqlalchemy.Column(sqlalchemy.Integer, nullable=True)
+    level = sqlalchemy.Column(sqlalchemy.Float, nullable=True)
 
     key_seb = sqlalchemy.Column(sqlalchemy.Boolean, nullable=True)
     key_vp = sqlalchemy.Column(sqlalchemy.Boolean, nullable=True)
@@ -2137,7 +2148,7 @@ def update_account_character(
     klass: CharacterClass = None,
     bind_location: str = None,
     park_location: str = None,
-    level: int = None,
+    level: int | float | None = None,
     key_seb: bool | None = None,
     key_vp: bool | None = None,
     key_st: bool | None = None,
