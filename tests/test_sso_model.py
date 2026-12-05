@@ -259,6 +259,20 @@ def test_list_accounts_filter_by_group_and_tag(sso_session):
     assert by_tag[0].real_user == "beta"
 
 
+def test_update_account_character_stores_fractional_level(sso_session):
+    sso.create_account(GUILD_ID, "lvluser", "pw")
+    sso.add_account_character(GUILD_ID, "lvluser", "Hero", sso.CharacterClass.Warrior)
+    assert sso.update_account_character(GUILD_ID, "Hero", level=60)
+    ch = sso_session.query(sso.SSOAccountCharacter).filter_by(name="Hero", guild_id=GUILD_ID).one()
+    assert ch.level == 60
+    assert sso.update_account_character(GUILD_ID, "Hero", level=60.5)
+    sso_session.refresh(ch)
+    assert ch.level == 60.5
+    assert sso.update_account_character(GUILD_ID, "Hero", level=None) is False
+    sso_session.refresh(ch)
+    assert ch.level == 60.5
+
+
 def test_set_character_stack_item_pearl_and_unknown(sso_session):
     sso.create_account(GUILD_ID, "stackuser", "pw")
     sso.add_account_character(GUILD_ID, "stackuser", "Tank", sso.CharacterClass.Warrior)

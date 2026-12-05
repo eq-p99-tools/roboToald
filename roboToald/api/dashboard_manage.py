@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+import math
 from typing import Any
 import urllib.parse
 
@@ -241,6 +242,24 @@ def _base_context(request: Request, session: dict, active: str, message: str = "
         "message": message,
         "error": error,
     }
+
+
+def _parse_level(value: str | None) -> int | float | None:
+    """Character level from the admin form: a finite integer or float, or blank."""
+    if value is None or value.strip() == "":
+        return None
+    text = value.strip()
+    try:
+        return int(text)
+    except ValueError:
+        pass
+    try:
+        number = float(text)
+    except ValueError as exc:
+        raise DashboardManageError("level must be a number") from exc
+    if not math.isfinite(number):
+        raise DashboardManageError("level must be a number")
+    return number
 
 
 def _parse_int(value: str | None, field: str, *, required: bool = False) -> int | None:
@@ -971,7 +990,7 @@ def _character_update_kwargs(form: dict[str, str]) -> dict[str, Any]:
             if value:
                 kwargs[field] = value
     if "level" in form:
-        kwargs["level"] = _parse_int(form.get("level"), "level")
+        kwargs["level"] = _parse_level(form.get("level"))
     for field in BOOL_FIELDS:
         if field in form:
             kwargs[field] = _parse_bool(form.get(field))

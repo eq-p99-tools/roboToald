@@ -19,6 +19,17 @@ from roboToald.api.server import app
 from roboToald.db import base
 from roboToald.db.models import sso
 
+
+def test_parse_level_keeps_a_fraction():
+    assert dashboard_manage._parse_level("60") == 60
+    assert dashboard_manage._parse_level("60.5") == 60.5
+    assert dashboard_manage._parse_level("  ") is None
+    with pytest.raises(dashboard_manage.DashboardManageError):
+        dashboard_manage._parse_level("nope")
+    with pytest.raises(dashboard_manage.DashboardManageError):
+        dashboard_manage._parse_level("nan")
+
+
 GUILD_ID = 424242
 OTHER_GUILD_ID = 515151
 CSRF = "test-csrf"

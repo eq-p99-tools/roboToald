@@ -94,7 +94,7 @@ erDiagram
         enum klass
         string bind_location
         string park_location
-        int level
+        float level
         bool key_seb
         bool key_vp
         bool key_st
@@ -297,7 +297,7 @@ Maps a character name and class to an account. Characters have optional bind/par
 | `klass` | Enum(CharacterClass) | NOT NULL | Character class |
 | `bind_location` | String(64) | nullable | Zone key where character is bound |
 | `park_location` | String(64) | nullable | Zone key where character is parked |
-| `level` | Integer | nullable | Character level |
+| `level` | Float | nullable | Character level (a finite integer or float; not truncated) |
 | `key_seb` | Boolean | nullable | Trakanon Idol / Old Sebilis key |
 | `key_vp` | Boolean | nullable | Key of Veeshan |
 | `key_st` | Boolean | nullable | Sleeper's Key |

@@ -464,6 +464,45 @@ def test_ws_update_location_drops_invalid_fields(client, monkeypatch):
     assert park_seen == [None]
 
 
+def test_level_value_accepts_a_finite_number_and_drops_the_rest():
+    from roboToald.api import server
+
+    assert server._level_value(60) == 60
+    assert server._level_value(60.5) == 60.5
+    assert server._level_value(1.0) == 1.0
+    for bad in (True, False, None, "60", 0, 256, 0.5, float("nan"), float("inf"), float("-inf")):
+        assert server._level_value(bad) is None
+
+
+def test_ws_update_location_stores_a_fractional_level(client, monkeypatch):
+    from types import SimpleNamespace
+
+    _patch_ws_auth_ok(monkeypatch)
+    acc = SimpleNamespace(id=3, real_user="u")
+    monkeypatch.setattr("roboToald.api.server.sso_model.find_account_by_character", lambda g, n: acc)
+    monkeypatch.setattr("roboToald.api.server.user_has_access_to_accounts", lambda *a, **k: [acc])
+    monkeypatch.setattr("roboToald.api.server.sso_model.heartbeat_and_session", lambda *a, **k: None)
+    uac_calls: list[dict] = []
+    monkeypatch.setattr(
+        "roboToald.api.server.sso_model.update_account_character", lambda **kw: uac_calls.append(kw) or True
+    )
+    monkeypatch.setattr("roboToald.api.server.sso_model.mark_key_from_park_zone", lambda *a, **k: False)
+
+    async def notify(gid, immediate=False):
+        pass
+
+    monkeypatch.setattr("roboToald.api.server.ws_manager.notify_guild_async", notify)
+
+    with client.websocket_connect("/ws/accounts") as ws:
+        ws.send_json({"type": "auth", "access_key": "good", "client_version": "2.0.0"})
+        assert ws.receive_json()["type"] == "full_state"
+        ws.send_json({"type": "update_location", "character_name": "Zed", "level": 60.25})
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}
+
+    assert uac_calls[0]["level"] == 60.25
+
+
 def test_ws_max_message_size_fits_the_largest_inventory_upload():
     import json
 

@@ -1,7 +1,7 @@
 """add sso_character_spell table and spellbook_updated_at
 
 Revision ID: c7d8e9f0a1b2
-Revises: b3c4d5e6f7a8
+Revises: f9a0b1c2d3e4
 Create Date: 2026-11-22 02:00:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 
 revision: str = "c7d8e9f0a1b2"
-down_revision: Union[str, None] = "b3c4d5e6f7a8"
+down_revision: Union[str, None] = "f9a0b1c2d3e4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
