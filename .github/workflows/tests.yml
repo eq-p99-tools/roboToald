@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: eq-p99-tools/p99-login-proxy
-          ref: rust
+          ref: main
           path: p99-login-proxy
       - name: Test config
         run: printf '[discord]\ntoken = ci\n\n[sso]\nencryption_key = ci-encryption-key\n' > batphone.ini
