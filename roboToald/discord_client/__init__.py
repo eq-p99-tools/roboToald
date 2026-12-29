@@ -37,6 +37,8 @@ async def on_ready():
         thread_name_prefix="discord-asyncio",
     )
 
+    # Recover missed/deleted posts on reconnect, independently of timer and DS setup.
+    await commands.cmd_welcome.ensure_all_welcome_messages()
     if _BOT_READY:
         logger.info("Discord client reconnected as: %s", DISCORD_CLIENT.user.name)
         return
@@ -52,8 +54,6 @@ async def on_ready():
     logger.info("Reconciled DS active roles.")
     await commands.cmd_ds.schedule_messages()
     logger.info("Scheduled DS messages.")
-    await commands.cmd_welcome.ensure_all_welcome_messages()
-    logger.info("Ensured welcome messages.")
     install_discord_dm_handler(DISCORD_CLIENT, config.ERROR_DM_USER_ID)
 
     SUBSCRIPTION_TASK = asyncio.create_task(announce_subscriptions_task())
@@ -71,11 +71,14 @@ async def help_listener(inter: disnake.MessageInteraction):
     # Match by prefix so custom_ids can embed metadata
     # (e.g. "unsubscribe:Target:guild_id").
     # Longest keys first so a prefix cannot steal a longer match.
+    custom_id = (inter.component.custom_id if inter.component else None) or ""
+    if not custom_id:
+        return
     sorted_listeners = sorted(
         commands.BUTTON_LISTENERS.items(),
         key=lambda kv: -len(kv[0]),
     )
     for key, handler in sorted_listeners:
-        if inter.component.custom_id.startswith(key):
+        if custom_id.startswith(key):
             await handler(inter)
             return
