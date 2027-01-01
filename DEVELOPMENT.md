@@ -60,9 +60,10 @@ Each Discord guild (server) gets its own section keyed by guild ID.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `member_role` | int | `0` | Basic member role. Required for raid-target subscriptions; also granted after welcome policy agreement |
-| `welcome_channel` | int | `0` | Text channel for the welcome/policy message. Welcome is on when this **and** `welcome_policy_file` are set |
-| `welcome_policy_file` | path | *(none)* | UTF-8 text file with the policy body. Welcome is on when this **and** `welcome_channel` are set |
+| `welcome_channel` | int | `0` | Text channel for the welcome/policy message. Welcome is on when this **and** `welcome_policy_file` are set. `@everyone` must be able to view this channel |
+| `welcome_policy_file` | path | *(none)* | UTF-8 text file with the policy body (relative to `batphone.ini` / cwd; Docker-friendly: `data/welcome_policy.txt`). Welcome is on when this **and** `welcome_channel` are set |
 | `welcome_dm_on_join` | bool | `true` | When welcome is on, DM new joiners a pointer to `welcome_channel` (skipped if they already have `member_role` or DMs are closed) |
+| `welcome_ping_on_join` | bool | `true` | When welcome is on, mention new joiners in `welcome_channel` so they're notified even with DMs closed. The mention deletes itself after an hour |
 | `enable_random` | bool | `true` | Enable `/random` |
 | `enable_timer` | bool | `true` | Enable `/timer` |
 | `enable_batphone` | bool | `false` | Enable `/batphone` |
@@ -126,7 +127,14 @@ On startup, the bot:
 
 ### Docker
 
-A `Dockerfile` and `docker-compose.yml` are provided. Mount `batphone.ini` and the database file into the container.
+A `Dockerfile` and `docker-compose.yml` are provided. Mount `batphone.ini` and the database file into the container. Put the welcome policy at `data/welcome_policy.txt` (already bind-mounted as `/app/data`) and set `welcome_policy_file = data/welcome_policy.txt`.
+
+### Checking the welcome step
+
+- In the correct `[guild.<id>]` section, set `welcome_channel`, `member_role` and `welcome_policy_file`. Keep the complete message (including heading and button instructions) within 2,000 characters. Restart the bot after editing the configuration.
+- Enable Server Members Intent and Message Content Intent for this bot in the Developer Portal. A new member must be able to view the welcome channel and read its history before receiving the role.
+- Give the bot View Channel and Send Messages there. Read Message History lets it find the existing post after a restart. Without history, it can still post and reuse the message ID until restart, but a restart can create another post.
+- Give the bot Manage Roles and place its highest role above the ordinary, non-managed member role. Check startup logs for a posted or refreshed message, then check join logs for a mention, DM or specific reason for skipping.
 
 ## Architecture
 
